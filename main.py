@@ -1,5 +1,19 @@
 from typing import TypedDict
 from langgraph.graph import StateGraph, START, END
+from langchain_groq import ChatGroq
+import os
+from dotenv import load_dotenv
+load_dotenv()
+
+if not os.getenv("GROQ_API_KEY"):
+    raise ValueError("GROQ_API_KEY is missing from .env")
+
+groq_api_key = os.getenv("GROQ_API_KEY")
+
+llm = ChatGroq(model = "openai/gpt-oss-20b",
+               temperature= 0.7,
+               api_key= groq_api_key)
+
 
 ## Define Graph State
 class ResearchState(TypedDict):
@@ -9,48 +23,98 @@ class ResearchState(TypedDict):
     final_summary: str
 
 ## Define Graph Node
-def research_topic(state:ResearchState):
-    print("\nResearching topic...")
+def research_topic(state: ResearchState):
+
+    print("\nResearching topic using Groq...")
+
     topic = state["topic"]
 
-    research_notes = (
-        f"Research findings about {topic}. "
-        "Generative AI is used for automation, "
-        "customer insights, fraud detection, and content generation."
-    )
+    prompt = f"""
+    You are an AI research assistant.
+
+    Research the following topic:
+
+    {topic}
+
+    Provide:
+    1. Introduction
+    2. Key applications
+    3. Important examples
+    4. Potential business impact
+
+    Use clear and simple language.
+    Do not invent statistics or citations.
+    """
+
+    response = llm.invoke(prompt)
 
     return {
-        "research_notes": research_notes
+        "research_notes": response.content
     }
+
 
 def analyze_research(state: ResearchState):
 
-    print("\nAnalyzing research...")
+    print("\nAnalyzing research using Groq...")
 
     notes = state["research_notes"]
 
-    analysis = (
-        f"Analysis of findings: {notes}. "
-        "These applications can improve operational efficiency "
-        "and customer experience."
-    )
+    prompt = f"""
+    You are a research analyst.
+
+    Analyze the following research findings:
+
+    {notes}
+
+    Explain:
+    1. Key observations
+    2. Business opportunities
+    3. Challenges
+    4. Future possibilities
+
+    Keep the analysis structured and concise.
+    """
+
+    response = llm.invoke(prompt)
 
     return {
-        "analysis": analysis
+        "analysis": response.content
     }
 
 def generate_summary(state: ResearchState):
 
-    print("\nGenerating final summary...")
+    print("\nGenerating final summary using Groq...")
 
-    summary = (
-        f"Research Topic: {state['topic']}\n\n"
-        f"Summary: {state['analysis']}"
-    )
+    prompt = f"""
+    You are a professional research report writer.
+
+    Research topic:
+    {state["topic"]}
+
+    Research findings:
+    {state["research_notes"]}
+
+    Analysis:
+    {state["analysis"]}
+
+    Generate a final research report containing:
+
+    1. Research Topic
+    2. Introduction
+    3. Key Findings
+    4. Business Opportunities
+    5. Challenges
+    6. Conclusion
+
+    Use clear headings and professional language.
+    """
+
+    response = llm.invoke(prompt)
 
     return {
-        "final_summary": summary
+        "final_summary": response.content
     }
+
 
 ## Create Graph State
 graph_builder = StateGraph(ResearchState)
@@ -75,8 +139,10 @@ graph_builder.add_edge("summarize", END)
 ## Compile Graph
 graph = graph_builder.compile()
 
+user_topic = input("provide the topic: ")
+
 initial_state = {
-    "topic": "Applications of Generative AI in Banking",
+    "topic": user_topic,
     "research_notes": "",
     "analysis": "",
     "final_summary": ""

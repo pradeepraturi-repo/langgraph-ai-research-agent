@@ -139,16 +139,26 @@ graph_builder.add_edge("summarize", END)
 ## Compile Graph
 graph = graph_builder.compile()
 
-user_topic = input("provide the topic: ")
+user_keywords = ["good bye", "exit", "bye bye"]
 
-initial_state = {
-    "topic": user_topic,
-    "research_notes": "",
-    "analysis": "",
-    "final_summary": ""
-}
+while True:
 
-result = graph.invoke(initial_state)
-print("\n========== FINAL RESEARCH REPORT ==========")
+    user_topic = input("\nProvide the research topic (or type exit): ")
 
-print(result["final_summary"])
+    # Check exit condition
+    if user_topic.lower().strip() in user_keywords:
+        print("Exiting Research Agent. Goodbye!")
+        break
+
+    initial_state = {
+        "topic": user_topic,
+        "research_notes": "",
+        "analysis": "",
+        "final_summary": ""
+    }
+
+    # Execute LangGraph
+    result = graph.invoke(initial_state)
+
+    print("\n========== FINAL RESEARCH REPORT ==========")
+    print(result["final_summary"])
